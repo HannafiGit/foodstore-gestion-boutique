@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Enregistrer un Paiement - Foodstore{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="section-title">
+            <i class="fas fa-money-bill"></i> Enregistrer un paiement
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 offset-md-3">
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Commande: {{ order.order_number }}</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless table-sm">
+                    <tr>
+                        <td><strong>Client:</strong></td>
+                        <td>{{ order.customer.full_name }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Montant total:</strong></td>
+                        <td class="text-success">{{ order.total|floatformat:0 }} FCFA</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Montant payé:</strong></td>
+                        <td class="text-info">{{ order.amount_paid|default:"0"|floatformat:0 }} FCFA</td>
+                    </tr>
+                    <tr class="table-light">
+                        <td><strong>À payer:</strong></td>
+                        <td class="text-danger"><strong>{{ order.remaining_amount|floatformat:0 }} FCFA</strong></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.amount.label }}</label>
+                        {{ form.amount }}
+                        <small class="text-muted">Max: {{ order.remaining_amount|floatformat:0 }} FCFA</small>
+                        {% if form.amount.errors %}
+                            <div class="text-danger small mt-1">{{ form.amount.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.method.label }}</label>
+                        {{ form.method }}
+                        {% if form.method.errors %}
+                            <div class="text-danger small mt-1">{{ form.method.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.reference.label }}</label>
+                        {{ form.reference }}
+                        <small class="text-muted">Optionnel: numéro de transaction, chèque, etc.</small>
+                        {% if form.reference.errors %}
+                            <div class="text-danger small mt-1">{{ form.reference.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.notes.label }}</label>
+                        {{ form.notes }}
+                        {% if form.notes.errors %}
+                            <div class="text-danger small mt-1">{{ form.notes.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-check"></i> Enregistrer paiement
+                        </button>
+                        <a href="{% url 'web:order_detail' order.id %}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Annuler
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,306 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Tableau de Bord - Foodstore{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="section-title">
+            <i class="fas fa-chart-line"></i> Tableau de Bord
+        </h1>
+    </div>
+</div>
+
+<!-- Statistiques principales -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-number">{{ total_orders }}</div>
+            <div class="stat-label">Commandes totales</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card success">
+            <div class="stat-number">{{ today_orders }}</div>
+            <div class="stat-label">Commandes aujourd'hui</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card warning">
+            <div class="stat-number">{{ total_products }}</div>
+            <div class="stat-label">Produits actifs</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card info">
+            <div class="stat-number">{{ total_customers }}</div>
+            <div class="stat-label">Clients</div>
+        </div>
+    </div>
+</div>
+
+<!-- Chiffre d'affaires -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h5 class="card-title">Chiffre d'affaires aujourd'hui</h5>
+            <p class="display-6 text-success">{{ today_revenue|floatformat:0 }} FCFA</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h5 class="card-title">Chiffre d'affaires (30 jours)</h5>
+            <p class="display-6 text-primary">{{ last_30_days_revenue|floatformat:0 }} FCFA</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4">
+            <h5 class="card-title">Chiffre d'affaires total</h5>
+            <p class="display-6 text-info">{{ total_revenue|floatformat:0 }} FCFA</p>
+        </div>
+    </div>
+</div>
+
+<!-- Alertes importantes -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        {% if low_stock > 0 %}
+            <div class="alert alert-warning d-flex align-items-center">
+                <i class="fas fa-exclamation-triangle me-3"></i>
+                <div>
+                    <strong>⚠️ Stock bas!</strong> {{ low_stock }} produit(s) en stock bas.
+                    <a href="{% url 'web:product_list' %}">Voir la liste</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+    <div class="col-md-6">
+        {% if expiring_soon > 0 %}
+            <div class="alert alert-danger d-flex align-items-center">
+                <i class="fas fa-clock me-3"></i>
+                <div>
+                    <strong>🕐 Expiration!</strong> {{ expiring_soon }} produit(s) expireront bientôt.
+                    <a href="{% url 'web:product_list' %}">Voir la liste</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Paiements en attente -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">💰 Paiements en attente</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <p class="text-muted">Commandes non payées: <strong class="text-danger">{{ unpaid_orders }}</strong></p>
+                    <p class="text-muted">Montant dû: <strong class="text-danger">{{ unpaid_amount|floatformat:0 }} FCFA</strong></p>
+                </div>
+                <a href="{% url 'web:order_list' %}?payment_status=unpaid" class="btn btn-sm btn-danger">
+                    <i class="fas fa-list"></i> Voir les commandes
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">📦 Inventaire</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <p class="text-muted">Valeur totale: <strong class="text-success">{{ total_inventory_value|floatformat:0 }} FCFA</strong></p>
+                    <p class="text-muted">Produits actifs: <strong class="text-success">{{ total_products }}</strong></p>
+                </div>
+                <a href="{% url 'web:product_list' %}" class="btn btn-sm btn-success">
+                    <i class="fas fa-box"></i> Voir les produits
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Commandes récentes -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">📋 Commandes récentes</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Numéro</th>
+                            <th>Client</th>
+                            <th>Montant</th>
+                            <th>Statut</th>
+                            <th>Paiement</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                        <tr>
+                            <td><strong>{{ order.order_number }}</strong></td>
+                            <td>
+                                {% if order.customer %}
+                                    <a href="{% url 'web:customer_detail' order.customer.id %}">
+                                        {{ order.customer.full_name }}
+                                    </a>
+                                {% else %}
+                                    <em>Client supprimé</em>
+                                {% endif %}
+                            </td>
+                            <td>{{ order.total|floatformat:0 }} FCFA</td>
+                            <td>
+                                {% if order.status == 'completed' %}
+                                    <span class="badge badge-success">Complétée</span>
+                                {% elif order.status == 'pending' %}
+                                    <span class="badge badge-warning">En attente</span>
+                                {% elif order.status == 'cancelled' %}
+                                    <span class="badge badge-danger">Annulée</span>
+                                {% else %}
+                                    <span class="badge badge-info">{{ order.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if order.payment_status == 'paid' %}
+                                    <span class="badge bg-success">Payée</span>
+                                {% elif order.payment_status == 'partial' %}
+                                    <span class="badge bg-warning">Partiellement</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Non payée</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ order.created_at|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                <a href="{% url 'web:order_detail' order.id %}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top produits et Clients fidèles -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">🏆 Top 5 produits</h5>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for product in top_products %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>{{ product.product__name }}</span>
+                    <span class="badge badge-primary">{{ product.total_qty }} ventes</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">⭐ Clients fidèles</h5>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for customer in loyal_customers %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <a href="{% url 'web:customer_detail' customer.id %}" class="text-decoration-none">
+                        {{ customer.full_name }}
+                    </a>
+                    <span class="badge badge-success">{{ customer.loyalty_points }} pts</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Paiements du jour -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">💳 Paiements du jour par méthode</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Méthode</th>
+                            <th>Nombre</th>
+                            <th>Montant</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in today_payments %}
+                        <tr>
+                            <td>
+                                {% if payment.method == 'cash' %}
+                                    <i class="fas fa-money-bill"></i> Espèces
+                                {% elif payment.method == 'card' %}
+                                    <i class="fas fa-credit-card"></i> Carte
+                                {% elif payment.method == 'mobile_money' %}
+                                    <i class="fas fa-mobile-alt"></i> Mobile Money
+                                {% else %}
+                                    {{ payment.get_method_display }}
+                                {% endif %}
+                            </td>
+                            <td>{{ payment.count }}</td>
+                            <td><strong>{{ payment.total|floatformat:0 }} FCFA</strong></td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">Aucun paiement aujourd'hui</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Actions rapides -->
+<div class="row mt-4 mb-4">
+    <div class="col-12">
+        <h5 class="section-title">Actions rapides</h5>
+    </div>
+    <div class="col-md-3">
+        <a href="{% url 'web:product_create' %}" class="btn btn-primary w-100">
+            <i class="fas fa-plus"></i> Ajouter un produit
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a href="{% url 'web:customer_create' %}" class="btn btn-success w-100">
+            <i class="fas fa-plus"></i> Ajouter un client
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a href="{% url 'web:order_create' %}" class="btn btn-info w-100">
+            <i class="fas fa-plus"></i> Créer une commande
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a href="{% url 'web:reports' %}" class="btn btn-warning w-100">
+            <i class="fas fa-chart-bar"></i> Voir les rapports
+        </a>
+    </div>
+</div>
+
+{% endblock %}

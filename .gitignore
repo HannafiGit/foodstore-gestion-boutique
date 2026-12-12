@@ -1,0 +1,42 @@
+# Environnements et configuration locale
+.venv*/
+venv/
+env/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.envrc
+
+# Données et fichiers générés
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.*
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.bak
+*.log
+logs/
+media/
+staticfiles/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Scripts locaux contenant des identifiants prédéfinis
+/foodstore_backend/create_admin.py
+/foodstore_backend/reset_admin_password.py
+
+# Éditeurs et système
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store

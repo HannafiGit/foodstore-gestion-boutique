@@ -1,0 +1,298 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Rapports et Analyses - Foodstore{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="section-title">
+            <i class="fas fa-chart-bar"></i> Rapports et Analyses
+        </h1>
+    </div>
+</div>
+
+<!-- Période -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Début</label>
+                <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from|date:'Y-m-d' }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Fin</label>
+                <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to|date:'Y-m-d' }}">
+            </div>
+            <div class="col-md-6 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-filter"></i> Filtrer
+                </button>
+                <a href="{% url 'web:reports' %}" class="btn btn-secondary">
+                    <i class="fas fa-redo"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- KPIs Principaux -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-icon bg-primary">
+                <i class="fas fa-shopping-cart"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-value">{{ total_orders }}</h3>
+                <p class="stat-label">Commandes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-icon bg-success">
+                <i class="fas fa-money-bill-wave"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-value">{{ total_revenue|floatformat:0 }}</h3>
+                <p class="stat-label">Chiffre d'affaires (FCFA)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-icon bg-info">
+                <i class="fas fa-user-friends"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-value">{{ total_customers }}</h3>
+                <p class="stat-label">Clients</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-icon bg-warning">
+                <i class="fas fa-percent"></i>
+            </div>
+            <div class="stat-content">
+                <h3 class="stat-value">{{ avg_order_value|floatformat:0 }}</h3>
+                <p class="stat-label">Panier moyen</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analyses détaillées -->
+<div class="row">
+    <!-- Ventes par catégorie -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="fas fa-tag"></i> Ventes par catégorie</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Catégorie</th>
+                            <th>Articles vendus</th>
+                            <th>Chiffre d'affaires</th>
+                            <th>%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for category in sales_by_category %}
+                        <tr>
+                            <td><strong>{{ category.name }}</strong></td>
+                            <td>{{ category.total_items }}</td>
+                            <td class="text-success">{{ category.total_revenue|floatformat:0 }} FCFA</td>
+                            <td>{{ category.percentage|floatformat:1 }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Top produits -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="fas fa-star"></i> Top 10 produits</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Produit</th>
+                            <th>Qty vendues</th>
+                            <th>Chiffre d'affaires</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in top_products %}
+                        <tr>
+                            <td><strong>{{ product.name }}</strong></td>
+                            <td>{{ product.total_sold }}</td>
+                            <td class="text-success">{{ product.total_revenue|floatformat:0 }} FCFA</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-3">Aucune donnée</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Paiements -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="fas fa-credit-card"></i> Paiements par méthode</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Méthode</th>
+                            <th>Nombre</th>
+                            <th>Montant</th>
+                            <th>%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for method in payment_methods %}
+                        <tr>
+                            <td>
+                                {% if method.method == 'cash' %}
+                                    💵 Espèces
+                                {% elif method.method == 'card' %}
+                                    💳 Carte
+                                {% else %}
+                                    📱 Mobile Money
+                                {% endif %}
+                            </td>
+                            <td>{{ method.count }}</td>
+                            <td class="text-success">{{ method.total|floatformat:0 }} FCFA</td>
+                            <td>{{ method.percentage|floatformat:1 }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statuts de commande -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="fas fa-clipboard-list"></i> Statuts des commandes</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Statut</th>
+                            <th>Nombre</th>
+                            <th>%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for status in order_statuses %}
+                        <tr>
+                            <td>
+                                {% if status.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark">En attente</span>
+                                {% elif status.status == 'confirmed' %}
+                                    <span class="badge bg-info">Confirmée</span>
+                                {% elif status.status == 'completed' %}
+                                    <span class="badge bg-success">Complétée</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Annulée</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ status.count }}</td>
+                            <td>{{ status.percentage|floatformat:1 }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statuts de paiement -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="fas fa-money-bill-check"></i> Statuts de paiement</h5>
+            </div>
+            <div class="row g-4 p-4">
+                <div class="col-md-3 text-center">
+                    <h4 class="text-success">{{ paid_count }}</h4>
+                    <p class="text-muted">Payées<br>{{ paid_amount|floatformat:0 }} FCFA</p>
+                </div>
+                <div class="col-md-3 text-center">
+                    <h4 class="text-warning">{{ partially_paid_count }}</h4>
+                    <p class="text-muted">Partiellement payées<br>{{ partially_paid_amount|floatformat:0 }} FCFA</p>
+                </div>
+                <div class="col-md-3 text-center">
+                    <h4 class="text-danger">{{ unpaid_count }}</h4>
+                    <p class="text-muted">Non payées<br>{{ unpaid_amount|floatformat:0 }} FCFA</p>
+                </div>
+                <div class="col-md-3 text-center">
+                    <h4 class="text-info">{{ total_orders }}</h4>
+                    <p class="text-muted">Total<br>{{ total_revenue|floatformat:0 }} FCFA</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.stat-card {
+    border-left: 4px solid #007bff;
+    padding: 1.5rem;
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    margin-bottom: 1rem;
+    font-size: 1.5rem;
+}
+
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #333;
+}
+
+.stat-label {
+    color: #666;
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+</style>
+{% endblock %}

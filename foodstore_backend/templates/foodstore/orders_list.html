@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Commandes - Foodstore{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-10">
+        <h1 class="section-title">
+            <i class="fas fa-receipt"></i> Commandes
+        </h1>
+    </div>
+    <div class="col-2 text-end">
+        <a href="{% url 'web:order_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Ajouter
+        </a>
+    </div>
+</div>
+
+<!-- Filtres -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="search" class="form-control" placeholder="N° commande ou client..." 
+                       value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-control">
+                    <option value="">Tous les statuts</option>
+                    <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>En attente</option>
+                    <option value="confirmed" {% if request.GET.status == 'confirmed' %}selected{% endif %}>Confirmée</option>
+                    <option value="completed" {% if request.GET.status == 'completed' %}selected{% endif %}>Complétée</option>
+                    <option value="cancelled" {% if request.GET.status == 'cancelled' %}selected{% endif %}>Annulée</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="paid" class="form-control">
+                    <option value="">Tous les paiements</option>
+                    <option value="paid" {% if request.GET.paid == 'paid' %}selected{% endif %}>Payée</option>
+                    <option value="partial" {% if request.GET.paid == 'partial' %}selected{% endif %}>Partiellement payée</option>
+                    <option value="unpaid" {% if request.GET.paid == 'unpaid' %}selected{% endif %}>Non payée</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="fas fa-filter"></i> Filtrer
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Liste des commandes -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>N° Commande</th>
+                    <th>Client</th>
+                    <th>Articles</th>
+                    <th>Montant</th>
+                    <th>Statut</th>
+                    <th>Paiement</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td><strong>{{ order.order_number }}</strong></td>
+                    <td>
+                        {% if order.customer %}
+                            {{ order.customer.full_name }}
+                        {% else %}
+                            <em>Client supprimé</em>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-secondary">{{ order.items.count }} article(s)</span>
+                    </td>
+                    <td class="text-success"><strong>{{ order.total|floatformat:0 }} FCFA</strong></td>
+                    <td>
+                        {% if order.status == 'pending' %}
+                            <span class="badge bg-warning text-dark">⏳ En attente</span>
+                        {% elif order.status == 'confirmed' %}
+                            <span class="badge bg-info">✓ Confirmée</span>
+                        {% elif order.status == 'completed' %}
+                            <span class="badge bg-success">✓ Complétée</span>
+                        {% else %}
+                            <span class="badge bg-danger">✗ Annulée</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if order.is_paid %}
+                            <span class="badge bg-success">✓ Payée</span>
+                        {% elif order.is_partially_paid %}
+                            <span class="badge bg-warning">⚠️ Partiellement</span>
+                        {% else %}
+                            <span class="badge bg-danger">✗ Non payée</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ order.created_at|date:"d/m/Y H:i" }}</td>
+                    <td>
+                        <a href="{% url 'web:order_detail' order.id %}" class="btn btn-sm btn-info">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">
+                        Aucune commande trouvée.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

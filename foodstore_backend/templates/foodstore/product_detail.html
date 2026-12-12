@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Détails du Produit - Foodstore{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-10">
+        <h1 class="section-title">
+            <i class="fas fa-box"></i> {{ product.name }}
+        </h1>
+    </div>
+    <div class="col-2 text-end">
+        <a href="{% url 'web:product_update' product.id %}" class="btn btn-warning">
+            <i class="fas fa-edit"></i> Modifier
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Image du produit -->
+    <div class="col-md-12 mb-4">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">🖼️ Image du produit</h5>
+            </div>
+            <div class="card-body text-center">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}" class="img-fluid rounded" style="max-height: 400px; max-width: 400px;">
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-image"></i> Aucune image disponible
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Informations du produit -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">📋 Informations</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <td><strong>Code:</strong></td>
+                        <td>{{ product.code }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Catégorie:</strong></td>
+                        <td><span class="badge bg-secondary">{{ product.category.name }}</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Unité:</strong></td>
+                        <td>{{ product.get_unit_display }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Statut:</strong></td>
+                        <td>
+                            {% if product.is_active %}
+                                <span class="badge bg-success">Actif</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactif</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% if product.expiry_date %}
+                    <tr>
+                        <td><strong>Expiration:</strong></td>
+                        <td>{{ product.expiry_date|date:"d/m/Y" }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tarification -->
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">💰 Tarification</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <td><strong>Prix d'achat:</strong></td>
+                        <td>{{ product.purchase_price|floatformat:0 }} FCFA</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Prix de vente:</strong></td>
+                        <td class="text-success"><strong>{{ product.selling_price|floatformat:0 }} FCFA</strong></td>
+                    </tr>
+                    {% if product.discount_price %}
+                    <tr>
+                        <td><strong>Prix réduit:</strong></td>
+                        <td class="text-warning">{{ product.discount_price|floatformat:0 }} FCFA</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <td><strong>Marge:</strong></td>
+                        <td class="text-info">{{ product.profit_margin|floatformat:1 }}%</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">📦 Stock</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr>
+                        <td><strong>Stock actuel:</strong></td>
+                        <td class="h5">
+                            <span class="badge {% if product.is_low_stock %}bg-danger{% else %}bg-success{% endif %}">
+                                {{ product.quantity }} {{ product.get_unit_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>Niveau minimum:</strong></td>
+                        <td>{{ product.min_stock_level }}</td>
+                    </tr>
+                    <tr>
+                        <td><strong>État:</strong></td>
+                        <td>
+                            {% if product.is_low_stock %}
+                                <span class="badge bg-danger">⚠️ Stock bas</span>
+                            {% else %}
+                                <span class="badge bg-success">✓ Stock OK</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">🔄 Ajuster le stock</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'admin:store_product_change' product.id %}">
+                    <p class="text-muted">Utilisez le panneau d'administration pour ajuster le stock.</p>
+                    <a href="{% url 'admin:store_product_change' product.id %}" class="btn btn-primary w-100">
+                        <i class="fas fa-cogs"></i> Gérer le stock
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Historique d'inventaire -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">📊 Historique d'inventaire (20 derniers mouvements)</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Type</th>
+                            <th>Quantité</th>
+                            <th>Référence</th>
+                            <th>Date</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for movement in inventory_history %}
+                        <tr>
+                            <td>
+                                {% if movement.movement_type == 'purchase' %}
+                                    <span class="badge bg-success">Achat</span>
+                                {% elif movement.movement_type == 'sale' %}
+                                    <span class="badge bg-primary">Vente</span>
+                                {% elif movement.movement_type == 'adjustment' %}
+                                    <span class="badge bg-info">Ajustement</span>
+                                {% elif movement.movement_type == 'return' %}
+                                    <span class="badge bg-warning">Retour</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Dommage</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong class="{% if movement.quantity_change > 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {% if movement.quantity_change > 0 %}+{% endif %}{{ movement.quantity_change }}
+                                </strong>
+                            </td>
+                            <td>{{ movement.reference|default:"-" }}</td>
+                            <td>{{ movement.created_at|date:"d/m/Y H:i" }}</td>
+                            <td>{{ movement.notes|default:"-" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-3">Aucun mouvement</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Commandes incluant ce produit -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">🛒 Commandes incluant ce produit (10 dernières)</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Commande</th>
+                            <th>Client</th>
+                            <th>Quantité</th>
+                            <th>Montant</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order_item in recent_orders %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'web:order_detail' order_item.order.id %}">
+                                    {{ order_item.order.order_number }}
+                                </a>
+                            </td>
+                            <td>
+                                {% if order_item.order.customer %}
+                                    {{ order_item.order.customer.full_name }}
+                                {% else %}
+                                    <em>Client supprimé</em>
+                                {% endif %}
+                            </td>
+                            <td>{{ order_item.quantity }}</td>
+                            <td>{{ order_item.total|floatformat:0 }} FCFA</td>
+                            <td>{{ order_item.order.created_at|date:"d/m/Y" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-3">Aucune commande</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 mb-4">
+    <a href="{% url 'web:product_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Retour
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Liste des Produits - Foodstore{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-10">
+        <h1 class="section-title">
+            <i class="fas fa-box"></i> Produits
+        </h1>
+    </div>
+    <div class="col-2 text-end">
+        <a href="{% url 'web:product_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Ajouter
+        </a>
+    </div>
+</div>
+
+<!-- Barre de recherche et sélecteur de vue -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-6">
+                <input type="text" name="search" class="form-control" placeholder="Chercher un produit..." 
+                       value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-3">
+                <select name="category" class="form-control">
+                    <option value="">Toutes les catégories</option>
+                    {% for category in categories %}
+                    <option value="{{ category.id }}" {% if request.GET.category == category.id|stringformat:"s" %}selected{% endif %}>
+                        {{ category.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                    <i class="fas fa-search"></i> Chercher
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Sélecteur de mode d'affichage -->
+<div class="mb-4 d-flex justify-content-end gap-2">
+    <div class="btn-group" role="group">
+        <input type="radio" class="btn-check" name="viewMode" id="viewTable" value="table" 
+               {% if request.GET.view != "grid" %}checked{% endif %} onchange="toggleView('table')">
+        <label class="btn btn-outline-secondary" for="viewTable">
+            <i class="fas fa-table"></i> Mode Tableau
+        </label>
+        
+        <input type="radio" class="btn-check" name="viewMode" id="viewGrid" value="grid"
+               {% if request.GET.view == "grid" %}checked{% endif %} onchange="toggleView('grid')">
+        <label class="btn btn-outline-secondary" for="viewGrid">
+            <i class="fas fa-th"></i> Mode Cartes
+        </label>
+    </div>
+</div>
+
+<!-- Vue Tableau -->
+<div id="tableView" class="card" style="display: {% if request.GET.view == "grid" %}none{% else %}block{% endif %};">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Code</th>
+                    <th>Nom</th>
+                    <th>Catégorie</th>
+                    <th>Prix vente</th>
+                    <th>Stock</th>
+                    <th>État</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td><strong>{{ product.code }}</strong></td>
+                    <td>{{ product.name }}</td>
+                    <td><span class="badge bg-secondary">{{ product.category.name }}</span></td>
+                    <td>{{ product.selling_price|floatformat:0 }} FCFA</td>
+                    <td>
+                        <span class="badge {% if product.is_low_stock %}bg-danger{% else %}bg-success{% endif %}">
+                            {{ product.quantity }} {{ product.get_unit_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if product.is_active %}
+                            <span class="badge bg-success">Actif</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactif</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'web:product_detail' product.id %}" class="btn btn-sm btn-info">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                        <a href="{% url 'web:product_update' product.id %}" class="btn btn-sm btn-warning">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        Aucun produit trouvé.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Liste des produits -->
+<div id="gridView" class="row g-4" style="display: {% if request.GET.view == "grid" %}flex{% else %}none{% endif %};">
+    {% for product in products %}
+    <div class="col-md-6 col-lg-4 col-xl-3">
+        <div class="card h-100 shadow-sm hover-shadow" style="transition: transform 0.2s, box-shadow 0.2s;">
+            <!-- Image -->
+            <div class="position-relative" style="height: 250px; overflow: hidden; background: #f5f5f5;">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" alt="{{ product.name }}" class="card-img-top w-100 h-100 object-fit-cover" style="object-fit: cover;">
+                {% else %}
+                    <div class="d-flex align-items-center justify-content-center h-100 bg-light">
+                        <div class="text-center text-muted">
+                            <i class="fas fa-image fa-3x"></i>
+                            <p class="mt-2">Pas d'image</p>
+                        </div>
+                    </div>
+                {% endif %}
+                <!-- Badge de stock -->
+                <div class="position-absolute top-0 end-0 p-2">
+                    <span class="badge {% if product.is_low_stock %}bg-danger{% else %}bg-success{% endif %}">
+                        {{ product.quantity }} {{ product.get_unit_display }}
+                    </span>
+                </div>
+            </div>
+            
+            <!-- Contenu -->
+            <div class="card-body">
+                <h5 class="card-title" title="{{ product.name }}">{{ product.name }}</h5>
+                <p class="card-text text-muted small">
+                    <span class="badge bg-secondary">{{ product.category.name }}</span>
+                </p>
+                
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-success fw-bold">{{ product.selling_price|floatformat:0 }} FCFA</span>
+                        {% if product.discount_price %}
+                            <span class="text-danger text-decoration-line-through small">{{ product.discount_price|floatformat:0 }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    <a href="{% url 'web:product_detail' product.id %}" class="btn btn-sm btn-info flex-grow-1">
+                        <i class="fas fa-eye"></i> Voir
+                    </a>
+                    <a href="{% url 'web:product_update' product.id %}" class="btn btn-sm btn-warning flex-grow-1">
+                        <i class="fas fa-edit"></i> Modifier
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info text-center py-5">
+            <i class="fas fa-inbox fa-3x mb-3"></i>
+            <p>Aucun produit trouvé.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+function toggleView(mode) {
+    const tableView = document.getElementById('tableView');
+    const gridView = document.getElementById('gridView');
+    
+    if (mode === 'table') {
+        tableView.style.display = 'block';
+        gridView.style.display = 'none';
+        // Sauvegarder la préférence dans localStorage
+        localStorage.setItem('productViewMode', 'table');
+    } else if (mode === 'grid') {
+        tableView.style.display = 'none';
+        gridView.style.display = 'flex';
+        // Sauvegarder la préférence dans localStorage
+        localStorage.setItem('productViewMode', 'grid');
+    }
+}
+
+// Au chargement, vérifier la préférence sauvegardée
+document.addEventListener('DOMContentLoaded', function() {
+    const savedMode = localStorage.getItem('productViewMode');
+    if (savedMode && savedMode !== '{{ request.GET.view|default:"table" }}') {
+        document.getElementById('view' + (savedMode === 'grid' ? 'Grid' : 'Table')).checked = true;
+        toggleView(savedMode);
+    }
+});
+</script>
+{% endblock %}
